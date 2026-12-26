@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>磁盘清理</title>
+<meta name="description" content="看清 C 盘空间用在哪，清掉能删的，搬走不能删的。Windows 桌面软件，免安装，不联网。">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="img/logo.svg">
+<link rel="canonical" href="https://zimora-studio.github.io/disk-clean-tool/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="磁盘清理：C 盘红了，先看清再动手">
+<meta property="og:description" content="看清 C 盘空间用在哪，清掉能删的，搬走不能删的。">
+<meta property="og:url" content="https://zimora-studio.github.io/disk-clean-tool/">
+<meta property="og:image" content="https://zimora-studio.github.io/disk-clean-tool/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="title.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Title;src:url(title.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#10151c);--ink:light-dark(#14202e,#e8eef5);--soft:light-dark(#4d5c6d,#a3b1c0);--line:light-dark(#d9e2ec,#2a3542);
+--tint:light-dark(#e6f1fd,#16202c);--link:light-dark(#1b64be,#84b9f3);
+--blue:#1b64be;--deep:#0e3d7e;--pale:#cce3fd;--sky:#7cc0ff;--sun:#ffd35c;--red:#e5383b;--night:#0b1f3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:84px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.tile,#used{transition:all .7s cubic-bezier(.3,.8,.3,1)}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(56px,8vw,108px);padding-inline:max(5vw,16px)}
+.in{max-width:1200px;margin-inline:auto}
+h1,h2,h3,.logo,.big{font-family:Title,"Microsoft YaHei UI","PingFang SC",sans-serif;font-weight:800;line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,60px);line-height:1.14}
+h2{font-size:clamp(29px,3.5vw,44px)}
+h3{font-size:20px}
+h1 span,h2 span{display:inline-block}
+p{margin:0}a{color:var(--link)}
+img{display:block;max-width:100%;height:auto}
+ul,ol{margin:0;padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+.lead{font-size:18px;color:var(--soft);max-width:36em;margin-top:16px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 26px;border:0;border-radius:10px;font-family:inherit;font-weight:700;font-size:17px;line-height:1.2;text-decoration:none;cursor:pointer;background:var(--sun);color:#14202e}
+.btn:hover{background:#ffe08a}
+.ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #8fbdf0}.ghost:hover{background:#ffffff1f}
+.btn:disabled{background:#ffffff26;color:#dcebfd;box-shadow:none;cursor:default}
+.shot{border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px #14202e1f,0 26px 60px -22px #0b1f3a80}
+.blue{background:var(--blue);color:#fff}.blue p{color:#dcebfd}
+
+/* 导航：放在最外层并固定在顶部 */
+nav{position:sticky;top:0;z-index:5;background:var(--blue);padding:6px max(5vw,16px);border-bottom:1px solid #ffffff2e}
+nav .in{display:flex;align-items:center;gap:4px 26px}
+nav a{color:#fff;text-decoration:none;font-size:15px;min-height:48px;display:inline-flex;align-items:center}
+nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.logo{font-size:20px!important;gap:10px;margin-right:auto}.logo img{width:32px;height:32px}
+nav .get{min-height:38px;padding:0 18px;border-radius:8px;background:var(--sun);color:#14202e;font-weight:700}
+nav .get:hover{background:#ffe08a;text-decoration:none}
+
+/* 首屏：可以点的磁盘 */
+.hero{padding:clamp(28px,4vw,56px) max(5vw,16px) clamp(40px,5vw,72px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:36px clamp(32px,4.5vw,64px);align-items:center}
+.hero p{font-size:18px;margin-top:20px;max-width:28em}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.hero .small,.end .small{font-size:14px;margin-top:14px}
+.disk{background:var(--night);border-radius:18px;padding:18px;color:#fff}
+.disk header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:15px}
+.disk .big{font-size:26px}
+.track{height:12px;border-radius:6px;background:#fff;margin:10px 0 14px;overflow:hidden}
+#used{height:100%;background:var(--red)}#used.ok{background:var(--sky)}
+#map{position:relative;height:clamp(300px,33vw,390px)}
+.tile{position:absolute;border:0;border-radius:7px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:8px 10px;text-align:start;font:inherit;font-size:14px;line-height:1.35;overflow:hidden;cursor:pointer;background-clip:padding-box;color:#14202e}
+.tile.slim{padding:6px;font-size:13px}.tile.tiny>*{display:none}
+.keep{background:#2b5f9f;color:#fff}.own{background:var(--pale)}.move{background:var(--sky)}.clean{background:var(--sun)}.free{background:#fff}
+.tile[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 5px var(--night)}
+#say{min-height:3.4em;margin:12px 2px 0;font-size:15px;max-width:none}#say b{color:#fff}
+.disk .acts{margin-top:10px;gap:10px}.disk .btn{min-height:46px;font-size:16px;padding:0 18px}
+.disk .btn.mv{background:var(--sky)}.disk .btn.mv:hover{background:#a5d4ff}.disk .btn:disabled{background:#ffffff26}
+
+/* 正文 */
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:32px clamp(32px,5vw,68px);align-items:center}
+.flip{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.pts{margin-top:26px;display:grid;gap:18px}
+.pts li{color:var(--soft);font-size:16px}
+.pts b{display:block;color:var(--ink);font-size:17px}
+.tint{background:var(--tint)}
+.wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 64px;align-items:end;margin-bottom:40px}.wide .lead{margin:0}
+.names{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 36px;margin-top:44px;font-size:16px;color:var(--soft)}
+.names b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:40px}
+.road li{background:var(--tint);border-radius:12px;padding:20px;font-size:16px;color:var(--soft)}
+.road li:last-child{background:var(--sun);color:#3b3110}.road b{display:block;font-size:17px;color:var(--ink)}.road li:last-child b{color:#14202e}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px 40px;margin-top:44px}
+.four p{margin-top:10px;font-size:16px}
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px 64px}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:700;font-size:18px;padding:18px 36px 18px 0;list-style:none;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";position:absolute;right:8px;top:26px;width:9px;height:9px;border:solid var(--link);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+details[open] summary::after{transform:rotate(225deg);top:31px}
+details p{padding:0 36px 22px 0;color:var(--soft);max-width:42em}
+.end{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px 72px;align-items:center}
+.end dl{margin:0;display:grid;grid-template-columns:5.5em 1fr;font-size:16px}
+.end dt,.end dd{margin:0;padding:12px 0;border-top:1px solid #ffffff3d}.end dt{color:#cce3fd}
+.end dd{overflow-wrap:anywhere}
+footer{background:var(--night);color:#a9bdd6;font-size:14px;padding:24px max(5vw,16px)}
+footer .in{display:flex;flex-wrap:wrap;gap:6px 28px}footer span:first-child{margin-right:auto}
+
+@media(max-width:960px){.hero .in,.feat,.flip,.wide,.faq,.end{grid-template-columns:minmax(0,1fr)}.flip figure{order:2}.names,.road,.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){nav a.opt{display:none}#map{height:340px}.names,.road,.four{grid-template-columns:minmax(0,1fr)}.acts .btn{flex:1 1 auto;justify-content:center}.crop{overflow:hidden}.crop img{width:170%;max-width:none}.disk{padding:14px}}
+figure{margin:0}
+</style>
+</head>
+<body id="top">
+<nav aria-label="主导航"><div class="in">
+  <a class="logo" href="#top"><img src="img/logo.svg" alt="">磁盘清理</a>
+  <a class="opt" href="#see">看占用</a>
+  <a class="opt" href="#clean">清理</a>
+  <a class="opt" href="#move">搬家</a>
+  <a class="opt" href="#safe">安全</a>
+  <a class="opt" href="#faq">常见问题</a>
+  <a class="get" href="#get">下载</a>
+</div></nav>
+
+<header class="hero blue"><div class="in">
+  <div>
+    <h1><span>C 盘红了，</span><span>先看清再动手</span></h1>
+    <p>空间用在哪、哪些能删、哪些千万别碰，一张图看明白。能删的清掉，不能删的搬到其他盘。</p>
+    <div class="acts"><a class="btn" href="https://github.com/zimora-studio/disk-clean-tool-releases/releases/download/v0.13.0/disk-clean-tool-0.13.0-win-x64.zip">下载 Windows 版</a><a class="btn ghost" href="#see">看看怎么用</a></div>
+    <p class="small">64 位 Windows 10 / 11，约 5 MB，解压就能用</p>
+  </div>
+  <div class="disk">
+    <header><span>示例：237 GB 的 C 盘</span><span class="big" id="left" aria-live="polite">剩 8 GB</span></header>
+    <div class="track"><div id="used" style="width:97%"></div></div>
+    <div id="map"></div>
+    <p id="say" aria-live="polite">点一个方块，看看它是什么。</p>
+    <div class="acts"><button class="btn" id="do-clean">清掉能删的</button><button class="btn mv" id="do-move">搬走能搬的</button><button class="btn ghost" id="undo" hidden>重来</button></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band" id="see"><div class="in feat">
+  <div>
+    <h2><span>每个文件夹，</span><span>都告诉你能不能动</span></h2>
+    <ul class="pts">
+      <li><b>方块越大，占得越多</b>点进去一层层看，绿色的边是其中可以清理的部分。</li>
+      <li><b>直接标出结论</b>常见的文件夹写着“不要删”“需谨慎”或“可清理”，旁边说明原因。</li>
+      <li><b>不认识的，问“这是什么”</b>根据本机装了哪些软件来判断，拿不准时会直说。</li>
+      <li><b>过几天再扫一次</b>哪些文件夹变大了、大了多少，列得清清楚楚。</li>
+    </ul>
+  </div>
+  <figure class="shot crop"><img src="img/scan.webp" width="2240" height="1400" alt="占用分析：C 盘用户文件夹的方块图，右边列出每个文件夹的大小和能不能删"></figure>
+</div></section>
+
+<section class="band tint" id="clean"><div class="in">
+  <div class="wide">
+    <h2><span>先列清单，</span><span>你点头才删</span></h2>
+    <p class="lead">删了不影响使用的，默认勾好。有代价的，写明代价，由你来勾。每一项都能展开看里面有哪些文件。</p>
+  </div>
+  <figure class="shot crop"><img src="img/clean.webp" width="2000" height="1520" loading="lazy" alt="空间清理：分为建议清理和可选清理，每一项写着大小和删除后的影响"></figure>
+  <ul class="names">
+    <li><b>系统</b>临时文件、崩溃记录、缩略图、回收站</li>
+    <li><b>浏览器和聊天</b>Chrome、Edge、Firefox、360、QQ 浏览器、Discord、Slack 的缓存，不动密码和聊天记录</li>
+    <li><b>开发工具</b>npm、pip、Gradle、Cargo、Go 等的缓存，以及项目里的 node_modules 和 target</li>
+    <li><b>旧版本</b>JetBrains、Gradle、Postman、编辑器扩展升级后留下的，正在用的版本不会列出</li>
+  </ul>
+</div></section>
+
+<section class="band" id="move"><div class="in">
+  <div class="feat flip">
+    <figure class="shot crop"><img src="img/move.webp" width="2000" height="1320" loading="lazy" alt="文件迁移：已迁移的文件夹，以及适合搬走的 WSL、AI 模型和安卓模拟器"></figure>
+    <div>
+      <h2><span>删不得的，</span><span>搬到其他盘</span></h2>
+      <p class="lead">AI 模型、WSL、安卓模拟器，动不动就是几十 GB。搬走以后，原来的位置留一个链接，软件照常打开，不用改设置。</p>
+    </div>
+  </div>
+  <ol class="road">
+    <li><b>复制</b>先检查有没有文件正在使用、空间够不够。</li>
+    <li><b>逐字节核对</b>新的一份和原来的完全一样，才往下走。</li>
+    <li><b>留下链接</b>原文件改名留作备份，出问题可以还原。</li>
+    <li><b>你确认后再删备份</b>打开软件用一用，没问题了，空间才真正腾出来。</li>
+  </ol>
+</div></section>
+
+<section class="band tint"><div class="in feat">
+  <div>
+    <h2><span>在 WSL 里删了文件，</span><span>C 盘却没变大</span></h2>
+    <p class="lead">WSL 和 Docker 的虚拟磁盘只会变大，不会自己缩小。这里先告诉你能收回多少，再压缩，里面的文件不动。</p>
+  </div>
+  <figure class="shot crop"><img src="img/vdisk.webp" width="2000" height="960" loading="lazy" alt="虚拟磁盘：WSL 的 Ubuntu 和 Docker 数据，各自写着约可收回多少"></figure>
+</div></section>
+
+<section class="band blue" id="safe"><div class="in">
+  <h2><span>宁可少删，</span><span>也不删错</span></h2>
+  <ul class="four">
+    <li><h3>重要位置不让碰</h3><p>系统、软件和个人数据的关键位置有一份保护名单，清理规则绕不过去。</p></li>
+    <li><h3>删之前再核对一次</h3><p>文件有变化或正在使用，就跳过，并告诉你原因。</p></li>
+    <li><h3>随时可以停</h3><p>清理或搬家到一半想关窗口，会先停在安全的位置再退出。</p></li>
+    <li><h3>不联网</h3><p>不上传任何内容。做过什么，都记在你电脑上的清理记录里。</p></li>
+  </ul>
+</div></section>
+
+<section class="band" id="faq"><div class="in faq">
+  <h2>常见问题</h2>
+  <div>
+    <details open><summary>清理掉的东西能找回来吗？</summary><p>“空间清理”是直接删除，不进回收站，找不回来，所以会先让你看清单、再确认。在“占用分析”里自己选的文件会移到回收站，可以还原；清空回收站后，空间才会释放。</p></details>
+    <details><summary>需要管理员权限吗？</summary><p>平时不需要。以管理员身份打开时，扫描整个 NTFS 磁盘通常快很多，也能看到更多系统占用。</p></details>
+    <details><summary>搬走以后，软件还能更新吗？</summary><p>多数软件察觉不到区别，会照常更新。请搬到固定的 NTFS 硬盘，不要搬到会拔掉的移动硬盘。重要数据请先备份。</p></details>
+    <details><summary>压缩虚拟磁盘要注意什么？</summary><p>先保存工作，退出 Docker Desktop，再运行 wsl --shutdown。第一次压缩前，请备份里面的重要数据。压缩中途可以停止。</p></details>
+    <details><summary>提示“未知发布者”怎么办？</summary><p>程序还没有数字签名，Windows 可能会提醒。请只运行从本页下载的文件，可以用下面的 SHA256 核对。</p></details>
+    <details><summary>怎么卸载？</summary><p>先在“文件迁移”里确认没有未完成的搬家，再删除程序文件。记录的位置写在压缩包里的使用说明中。</p></details>
+  </div>
+</div></section>
+</main>
+
+<section class="band blue" id="get"><div class="in end">
+  <div>
+    <h2><span>看看你的 C 盘，</span><span>到底装了什么</span></h2>
+    <div class="acts"><a class="btn" href="https://github.com/zimora-studio/disk-clean-tool-releases/releases/download/v0.13.0/disk-clean-tool-0.13.0-win-x64.zip">下载 Windows 版</a><a class="btn ghost" href="https://github.com/zimora-studio/disk-clean-tool-releases/releases">所有版本</a></div>
+    <p class="small">从 GitHub 下载，解压后双击 clear-tool.exe。缺少 WebView2 时会提示下载，Windows 11 通常自带。</p>
+  </div>
+  <dl>
+    <dt>版本</dt><dd>0.13.0</dd>
+    <dt>系统</dt><dd>64 位 Windows 10 / 11，目前只在 Windows 10 上完整测试过</dd>
+    <dt>大小</dt><dd>压缩包约 5 MB，免安装</dd>
+    <dt>SHA256</dt><dd>7D3059B443DC4F123CEDB9F2AA0C46C1888F4E4C95ED0C818E9C11C967D6775D</dd>
+  </dl>
+</div></section>
+<footer><div class="in"><span>磁盘清理</span><span>界面图和首屏的磁盘均为示例数据</span><span>标题字体：Noto Sans SC（OFL）</span></div></footer>
+
+<script>
+{
+const $ = (i) => document.getElementById(i);
+
+// 名称、大小（GB）、类别、说明；合计 237 GB
+const WORD = { keep: '不要删', own: '你的文件', move: '可以搬走', clean: '可以清理', free: '可用' };
+const items = [
+  ['照片和视频', 41, 'own', '你自己的文件，由你决定去留。'],
+  ['Windows', 38, 'keep', '系统本身，手动删除会损坏系统。'],
+  ['已装的软件', 36, 'keep', '不需要的，请在“应用和功能”里卸载。'],
+  ['WSL', 28, 'move', '里面是整个 Linux 系统，删了就没了，但可以搬到其他盘。'],
+  ['AI 模型', 24, 'move', 'Ollama 等下载的模型，搬走后照常使用。'],
+  ['开发缓存', 18, 'clean', 'npm、pip、Gradle 等的下载缓存，需要时会重新下载。'],
+  ['临时文件', 14, 'clean', '7 天以上没有变动的临时文件，删了不影响使用。'],
+  ['旧版本残留', 9, 'clean', '软件升级后留下的，正在使用的版本不会列出。'],
+  ['文档', 8, 'own', '你自己的文件，由你决定去留。'],
+  ['回收站', 7, 'clean', '清空后无法恢复，请先看一眼里面有什么。'],
+  ['浏览器缓存', 6, 'clean', '不影响密码、书签和登录状态，之后首次打开网页会稍慢。'],
+].map(([name, gb, kind, text]) => ({ name, gb, kind, text }));
+const TOTAL = 237, free = { name: '可用空间', gb: 0, kind: 'free', text: '清理和搬家腾出来的空间都在这里。' };
+const gone = new Set(), map = $('map');
+let on = null;
+for (const t of [...items, free]) {
+  t.el = document.createElement('button');
+  t.el.className = 'tile ' + t.kind;
+  t.el.onclick = () => { on = t; draw(); $('say').innerHTML = `<b>${t.name}，${t.gb} GB，${WORD[t.kind]}。</b>${t.text}`; };
+  map.append(t.el);
+}
+// 方块图：尽量接近正方形地排满
+const squarify = (v, x, y, w, h) => {
+  const out = [], k = (w * h) / v.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < v.length;) {
+    const side = Math.min(w, h); let n = 0, s = 0, worst = Infinity;
+    while (i + n < v.length) {
+      const s2 = s + v[i + n] * k, r = Math.max((side * side * v[i] * k) / (s2 * s2), (s2 * s2) / (side * side * v[i + n] * k));
+      if (r > worst) break;
+      worst = r; s = s2; n++;
+    }
+    const thick = s / side; let p = 0;
+    for (let j = 0; j < n; j++) { const len = (v[i + j] * k) / thick; out.push(w >= h ? [x, y + p, thick, len] : [x + p, y, len, thick]); p += len; }
+    if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    i += n;
+  }
+  return out;
+};
+const draw = () => {
+  const W = map.clientWidth, H = map.clientHeight;
+  if (!W) return;
+  const v = items.filter((t) => !gone.has(t.kind));
+  free.gb = TOTAL - v.reduce((a, t) => a + t.gb, 0);
+  const all = [...v, free].sort((a, b) => b.gb - a.gb), rects = squarify(all.map((t) => t.gb), 0, 0, W, H);
+  for (const t of items) if (gone.has(t.kind)) { t.el.style.width = t.el.style.height = 0; t.el.style.visibility = 'hidden'; }
+  all.forEach((t, i) => {
+    const [x, y, w, h] = rects[i];
+    Object.assign(t.el.style, { left: x + 'px', top: y + 'px', width: w - 3 + 'px', height: h - 3 + 'px', visibility: 'visible' });
+    t.el.classList.toggle('slim', w < 92);
+    t.el.classList.toggle('tiny', w < 46 || h < 34);
+    t.el.innerHTML = `<b>${t.name}</b>${h > 56 ? `<span>${t.gb} GB</span>` : ''}${h > 80 && w > 64 && t !== free ? `<span>${WORD[t.kind]}</span>` : ''}`;
+    t.el.setAttribute('aria-label', `${t.name}，${t.gb} GB，${WORD[t.kind]}`);
+    t.el.setAttribute('aria-pressed', t === on);
+  });
+  const used = Math.round((1 - free.gb / TOTAL) * 100);
+  $('used').style.width = used + '%'; $('used').className = used < 90 ? 'ok' : '';
+  $('left').textContent = `剩 ${free.gb} GB`;
+  $('do-clean').disabled = gone.has('clean'); $('do-move').disabled = gone.has('move'); $('undo').hidden = !gone.size;
+};
+const act = (kind, text) => () => { const gb = items.filter((t) => t.kind === kind).reduce((a, t) => a + t.gb, 0); gone.add(kind); on = null; draw(); $('say').innerHTML = `<b>腾出 ${gb} GB。</b>${text}`; };
+$('do-clean').onclick = act('clean', '缓存、临时文件、旧版本和回收站都清掉了，其他文件没有动。');
+$('do-move').onclick = act('move', 'WSL 和 AI 模型搬到了 D 盘，原来的位置留了链接，软件照常打开。');
+$('undo').onclick = () => { gone.clear(); on = null; draw(); $('say').textContent = '点一个方块，看看它是什么。'; $('do-clean').focus(); };
+const ro = new ResizeObserver(draw); ro.observe(map);
+}
+</script>
+</body>
+</html>
